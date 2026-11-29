@@ -258,11 +258,15 @@ public record FogCharacterPayload(String data)
                 message = "Nang cap ky nang thanh cong! Cap moi: "
                         + data.getSkillLevel(player.getUUID(), skillId);
             } else {
-                message = "Khong du tai nguyen! Can "
-                        + (oldSkillLevel * 100)
-                        + " Diem Linh Tinh va "
-                        + oldSkillLevel
-                        + " Tinh Thach Linh Hon.";
+                if (oldSkillLevel >= FogDomainAbilityData.NORMAL_SKILL_MAX_LEVEL) {
+                    message = "Ky nang da dat cap toi da 10! Can Cuon Truc Pha Gioi de mo gioi han.";
+                } else {
+                    message = "Khong du tai nguyen! Can "
+                            + (oldSkillLevel * 100)
+                            + " Diem Linh Tinh va "
+                            + oldSkillLevel
+                            + " Tinh Thach Linh Hon.";
+                }
             }
 
         } else {

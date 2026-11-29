@@ -1162,6 +1162,9 @@ public class FogDomainAbilityData extends SavedData {
         return true;
     }
 
+    /** Giới hạn nâng cấp thông thường; cuộn phá giới sẽ được xử lý riêng. */
+    public static final int NORMAL_SKILL_MAX_LEVEL = 10;
+
     public boolean upgradeSkill(
             UUID playerId,
             String skillId,
@@ -1179,6 +1182,11 @@ public class FogDomainAbilityData extends SavedData {
                 1,
                 getSkillLevel(playerId, skillId)
         );
+
+        // Không cho nâng vượt cấp 10 bằng cách nâng cấp thông thường.
+        if (currentSkillLevel >= NORMAL_SKILL_MAX_LEVEL) {
+            return false;
+        }
 
         int requiredSoulCrystals = currentSkillLevel;
         int requiredSpiritPoints = currentSkillLevel * 100;

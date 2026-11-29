@@ -425,7 +425,7 @@ public class FogCharacterScreen extends Screen {
         Button upgrade = Button.builder(Component.literal("+1 (" + spiritCost + "/" + crystalCost + ")"), button ->
                 ClientPacketDistributor.sendToServer(new FogCharacterPayload("upgrade|" + skillId)))
                 .bounds(x + 96, y, 88, 18).build();
-        upgrade.active = true;
+        upgrade.active = current < FogDomainAbilityData.NORMAL_SKILL_MAX_LEVEL;
         addRenderableWidget(upgrade);
     }
 
@@ -459,7 +459,8 @@ public class FogCharacterScreen extends Screen {
         .build();
 
         upgradeButton.active =
-                spiritPoints >= spiritCost
+                skillLevel < FogDomainAbilityData.NORMAL_SKILL_MAX_LEVEL
+                && spiritPoints >= spiritCost
                 && soulCrystals >= crystalCost;
 
         addRenderableWidget(upgradeButton);

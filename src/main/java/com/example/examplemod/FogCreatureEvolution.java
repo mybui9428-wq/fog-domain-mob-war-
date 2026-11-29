@@ -57,12 +57,13 @@ public final class FogCreatureEvolution {
     }
 
     private static void apply(Mob creature, int level) {
-        // Mỗi cấp tăng 8% máu tối đa, sát thương, tốc độ và giáp.
-        double bonus = Math.max(0, level - 1) * 0.08D;
-        setModifier(creature.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, bonus);
-        setModifier(creature.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID, bonus);
-        setModifier(creature.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, bonus * 0.5D);
-        setModifier(creature.getAttribute(Attributes.ARMOR), ARMOR_ID, bonus * 0.5D);
+        // Mỗi cấp tiến hóa: +10% máu tối đa, +10% sát thương, +5% tốc độ di chuyển.
+        // Giáp không tự tăng vì người chơi chỉ chốt ba chỉ số máu/sức mạnh/nhanh nhẹn.
+        double steps = Math.max(0, level - 1);
+        setModifier(creature.getAttribute(Attributes.MAX_HEALTH), HEALTH_ID, steps * 0.10D);
+        setModifier(creature.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE_ID, steps * 0.10D);
+        setModifier(creature.getAttribute(Attributes.MOVEMENT_SPEED), SPEED_ID, steps * 0.05D);
+        setModifier(creature.getAttribute(Attributes.ARMOR), ARMOR_ID, 0.0D);
     }
 
     private static void setModifier(AttributeInstance instance, Identifier id, double amount) {

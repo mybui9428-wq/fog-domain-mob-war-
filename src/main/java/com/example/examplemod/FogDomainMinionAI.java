@@ -104,6 +104,9 @@ public final class FogDomainMinionAI {
             return;
         }
 
+        // Cấp tiến hóa và chỉ số được khôi phục/cập nhật theo UUID sinh vật.
+        FogCreatureEvolution.tick(minion, owner);
+
         boolean flying = minion instanceof IceSpiritEntity
                 || minion instanceof MultiArmedSkeletonEntity;
 
@@ -244,11 +247,22 @@ public final class FogDomainMinionAI {
 
             if (now >= nextAttack) {
 
-                target.hurtServer(
+                float attackDamage = (float) minion.getAttributeValue(
+                        net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                boolean hit = target.hurtServer(
                         level,
                         minion.damageSources().mobAttack(minion),
-                        ATTACK_DAMAGE
+                        attackDamage
                 );
+
+                if (hit) {
+                    FogCreatureEvolution.onSuccessfulAttack(
+                            minion,
+                            owner,
+                            !target.isAlive(),
+                            attackDamage
+                    );
+                }
 
                 ATTACK_TIMES.put(
                         minion.getUUID(),

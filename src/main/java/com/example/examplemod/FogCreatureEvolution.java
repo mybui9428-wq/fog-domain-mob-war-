@@ -58,15 +58,18 @@ public final class FogCreatureEvolution {
         if (!(event.getSource().getEntity() instanceof Mob attacker)) return;
         if (!(attacker.level() instanceof ServerLevel level)) return;
         Player nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
-        awardExperience(attacker, nearbyPlayer, Math.max(1.0F, event.getNewDamage()), false);
-    }
+
+if (nearbyPlayer instanceof ServerPlayer serverPlayer) {
+    awardExperience(attacker, serverPlayer,
+            Math.max(1.0F, event.getNewDamage()), false);
+}
 
     /** Thưởng thêm khi Mob trực tiếp hạ gục mục tiêu. */
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof Mob attacker)) return;
         if (!(attacker.level() instanceof ServerLevel level)) return;
-        ServerPlayer nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
+        Player nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
         awardExperience(attacker, nearbyPlayer, 0.0F, true);
     }
 

@@ -303,15 +303,15 @@ public final class FogTucThanhGiaSkills {
         double armor = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
         double speed = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
         Component creaturePanel = Component.literal(
-                "§l§b╔══════ CHÂN THỰC CHI NHÃN ══════╗\\n"
-                + "§b║ ♥ Sinh mệnh: " + (int) target.getHealth() + " / " + (int) target.getMaxHealth() + "\\n"
-                + "§d║ ✧ Linh Tính: " + (int) spiritValue + "\\n"
-                + "§e║ ★ Cấp tiến hóa: " + evolutionLevel + "\\n"
-                + "§6║ ⚔ Sát thương: " + String.format(java.util.Locale.ROOT, "%.1f", attack) + "\\n"
-                + "§7║ ▣ Phòng ngự: " + String.format(java.util.Locale.ROOT, "%.1f", armor) + "\\n"
-                + "§a║ ➤ Tốc độ: " + String.format(java.util.Locale.ROOT, "%.2f", speed) + "\\n"
-                + "§f║ EXP: " + (int) evolutionXp + " / " + (evolutionLevel * 100) + "\\n"
-                + "§8║ Loài: " + kind + "\\n"
+                "§l§b╔══════ CHÂN THỰC CHI NHÃN ══════╗\n"
+                + "§b║ ♥ Sinh mệnh: " + (int) target.getHealth() + " / " + (int) target.getMaxHealth() + "\n"
+                + "§d║ ✧ Linh Tính: " + (int) spiritValue + "\n"
+                + "§e║ ★ Cấp tiến hóa: " + evolutionLevel + "\n"
+                + "§6║ ⚔ Sát thương: " + String.format(java.util.Locale.ROOT, "%.1f", attack) + "\n"
+                + "§7║ ▣ Phòng ngự: " + String.format(java.util.Locale.ROOT, "%.1f", armor) + "\n"
+                + "§a║ ➤ Tốc độ: " + String.format(java.util.Locale.ROOT, "%.2f", speed) + "\n"
+                + "§f║ EXP: " + (int) evolutionXp + " / " + (evolutionLevel * 100) + "\n"
+                + "§8║ Loài: " + kind + "\n"
                 + "§l§b╚══════════════════════════════╝");
         target.setCustomName(creaturePanel);
         target.setCustomNameVisible(true);

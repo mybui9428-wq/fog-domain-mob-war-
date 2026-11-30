@@ -255,14 +255,6 @@ public final class FogDomainMinionAI {
                         attackDamage
                 );
 
-                if (hit) {
-                    FogCreatureEvolution.onSuccessfulAttack(
-                            minion,
-                            owner,
-                            !target.isAlive(),
-                            attackDamage
-                    );
-                }
 
                 ATTACK_TIMES.put(
                         minion.getUUID(),

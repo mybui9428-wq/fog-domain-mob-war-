@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -56,7 +57,7 @@ public final class FogCreatureEvolution {
     public static void onLivingDamage(LivingDamageEvent.Pre event) {
         if (!(event.getSource().getEntity() instanceof Mob attacker)) return;
         if (!(attacker.level() instanceof ServerLevel level)) return;
-        ServerPlayer nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
+        Player nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
         awardExperience(attacker, nearbyPlayer, Math.max(1.0F, event.getNewDamage()), false);
     }
 

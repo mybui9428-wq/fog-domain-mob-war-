@@ -51,26 +51,32 @@ public final class FogCreatureEvolution {
         int evolutionLevel = Math.max(1, (int) data.getPower(mob.getUUID(), LEVEL));
         apply(mob, evolutionLevel);
     }
-
+    
     /** Nhận EXP khi Mob gây sát thương; dùng Pre để tương thích API 26.2. */
     @SubscribeEvent
     public static void onLivingDamage(LivingDamageEvent.Pre event) {
         if (!(event.getSource().getEntity() instanceof Mob attacker)) return;
         if (!(attacker.level() instanceof ServerLevel level)) return;
+
         Player nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
 
-if (nearbyPlayer instanceof ServerPlayer serverPlayer) {
-    awardExperience(attacker, serverPlayer,
-            Math.max(1.0F, event.getNewDamage()), false);
-}
+        if (nearbyPlayer instanceof ServerPlayer serverPlayer) {
+            awardExperience(attacker, serverPlayer,
+                    Math.max(1.0F, event.getNewDamage()), false);
+        }
+    }
 
     /** Thưởng thêm khi Mob trực tiếp hạ gục mục tiêu. */
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof Mob attacker)) return;
         if (!(attacker.level() instanceof ServerLevel level)) return;
+
         Player nearbyPlayer = level.getNearestPlayer(attacker, 64.0D);
-        awardExperience(attacker, nearbyPlayer, 0.0F, true);
+
+        if (nearbyPlayer instanceof ServerPlayer serverPlayer) {
+            awardExperience(attacker, serverPlayer, 0.0F, true);
+        }
     }
 
     public static void onSuccessfulAttack(Mob creature, ServerPlayer owner,

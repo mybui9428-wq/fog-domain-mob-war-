@@ -299,9 +299,14 @@ public final class FogTucThanhGiaSkills {
         String kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
         int evolutionLevel = Math.max(1, (int) targetData.getPower(target.getUUID(), "evolution_level"));
         double evolutionXp = targetData.getPower(target.getUUID(), "evolution_xp");
-        double attack = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-        double armor = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
-        double speed = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        // Một số sinh vật không khai báo ATTACK_DAMAGE hoặc ARMOR.
+        // Không gọi getAttributeValue trực tiếp vì sẽ làm server crash.
+        var attackAttribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        var armorAttribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        var speedAttribute = target.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        double attack = attackAttribute == null ? 0.0D : attackAttribute.getValue();
+        double armor = armorAttribute == null ? 0.0D : armorAttribute.getValue();
+        double speed = speedAttribute == null ? 0.0D : speedAttribute.getValue();
         String displayName = target.getName().getString();
         List<String> skills = target instanceof ServerPlayer playerTarget
                 ? targetData.getInnateAbilities(playerTarget.getUUID())

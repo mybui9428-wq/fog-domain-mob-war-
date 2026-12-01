@@ -148,8 +148,7 @@ public class FogDomainAbilityData extends SavedData {
     private static final Codec<Map<String, String>> STRING_MAP_CODEC =
             Codec.unboundedMap(Codec.STRING, Codec.STRING);
 
-    private static final Codec<Map<String, Map<String, String>>> EQUIPMENT_CODEC =
-            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING));
+    private static final String EQUIPMENT_STORAGE_PREFIX = "__fog_equipment__";
 
     private static final Map<String, List<String>> EMPTY_SKILL_MAP = Map.of();
     private static final Map<String, Map<String, List<String>>> EMPTY_SKILL_SOURCE_MAP = Map.of();
@@ -221,13 +220,10 @@ public class FogDomainAbilityData extends SavedData {
 
                                     STRING_MAP_CODEC.optionalFieldOf(
                                             "innate_abilities", EMPTY_STRING_MAP)
-                                            .forGetter(data -> data.innateAbilities),
+                                            .forGetter(FogDomainAbilityData::getPersistedInnateAbilities),
 
                                     Codec.STRING.optionalFieldOf("tuc_thanh_gia_uuid", "")
-                                            .forGetter(data -> data.tucThanhGiaUuid),
-
-                                    EQUIPMENT_CODEC.optionalFieldOf("player_equipment", Map.of())
-                                            .forGetter(data -> data.playerEquipment)
+                                            .forGetter(data -> data.tucThanhGiaUuid)
 
                             ).apply(instance, FogDomainAbilityData::new)
                     )
@@ -261,6 +257,20 @@ public class FogDomainAbilityData extends SavedData {
 
     // ==================== KHỞI TẠO ====================
 
+
+    private Map<String, String> getPersistedInnateAbilities() {
+        Map<String, String> result = new HashMap<>(innateAbilities);
+        playerEquipment.forEach((playerId, slots) -> {
+            if (playerId == null || slots == null) return;
+            slots.forEach((slot, itemId) -> {
+                if (slot != null && itemId != null && !itemId.isBlank()) {
+                    result.put(EQUIPMENT_STORAGE_PREFIX + playerId + "__" + slot, itemId);
+                }
+            });
+        });
+        return result;
+    }
+
     public FogDomainAbilityData() {
     }
 
@@ -280,8 +290,7 @@ public class FogDomainAbilityData extends SavedData {
             Map<String, Integer> loadedSoulCrystals,
             Map<String, Map<String, Integer>> loadedSkillLevels,
             Map<String, String> loadedInnateAbilities,
-            String loadedTucThanhGiaUuid,
-            Map<String, Map<String, String>> loadedPlayerEquipment
+            String loadedTucThanhGiaUuid
     ) {
         copyLists(loadedAbilities, abilities);
         copyLists(loadedCreatureSkills, creatureSkills);
@@ -343,7 +352,20 @@ public class FogDomainAbilityData extends SavedData {
 
         if (loadedInnateAbilities != null) {
             loadedInnateAbilities.forEach((id, ability) -> {
-                if (id != null && ability != null && !ability.isBlank()) {
+                if (id == null || ability == null || ability.isBlank()) return;
+
+                // Trang bị được lưu chung trong trường innate_abilities để không
+                // vượt giới hạn số trường của RecordCodecBuilder.
+                if (id.startsWith(EQUIPMENT_STORAGE_PREFIX)) {
+                    String remainder = id.substring(EQUIPMENT_STORAGE_PREFIX.length());
+                    int separator = remainder.lastIndexOf("__");
+                    if (separator > 0 && separator + 2 < remainder.length()) {
+                        String playerId = remainder.substring(0, separator);
+                        String slot = remainder.substring(separator + 2);
+                        playerEquipment.computeIfAbsent(playerId, ignored -> new HashMap<>())
+                                .put(slot, ability);
+                    }
+                } else {
                     innateAbilities.put(id, ability);
                 }
             });
@@ -351,14 +373,6 @@ public class FogDomainAbilityData extends SavedData {
 
         tucThanhGiaUuid = loadedTucThanhGiaUuid == null
                 ? "" : loadedTucThanhGiaUuid;
-
-        if (loadedPlayerEquipment != null) {
-            loadedPlayerEquipment.forEach((id, slots) -> {
-                if (id != null && slots != null) {
-                    playerEquipment.put(id, new HashMap<>(slots));
-                }
-            });
-        }
 
         boolean migrated = false;
 

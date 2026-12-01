@@ -193,7 +193,8 @@ public class ExampleModClient {
                         int attributeMaximum = Integer.parseInt(parts[21]);
                         boolean canAwakenTucThanhGia = Boolean.parseBoolean(parts[22]);
                         String tucSkillLevels = parts.length > 23 ? parts[23] : "";
-                        String equipment = parts.length > 24 ? parts[24] : ",";
+                        String equippedCloak = parts.length > 24 ? parts[24] : "";
+                        String equippedRing = parts.length > 25 ? parts[25] : "";
 
                         Minecraft.getInstance().execute(() -> {
                             FogCharacterScreen.updateData(
@@ -220,7 +221,8 @@ public class ExampleModClient {
                                     attributeMaximum,
                                     canAwakenTucThanhGia,
                                     tucSkillLevels,
-                                    equipment
+                                    equippedCloak,
+                                    equippedRing
                             );
                         });
 

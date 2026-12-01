@@ -148,6 +148,9 @@ public class FogDomainAbilityData extends SavedData {
     private static final Codec<Map<String, String>> STRING_MAP_CODEC =
             Codec.unboundedMap(Codec.STRING, Codec.STRING);
 
+    private static final Codec<Map<String, Map<String, String>>> EQUIPMENT_CODEC =
+            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING));
+
     private static final Map<String, List<String>> EMPTY_SKILL_MAP = Map.of();
     private static final Map<String, Map<String, List<String>>> EMPTY_SKILL_SOURCE_MAP = Map.of();
     private static final Map<String, String> EMPTY_SELECTED_SKILLS_MAP = Map.of();
@@ -221,7 +224,10 @@ public class FogDomainAbilityData extends SavedData {
                                             .forGetter(data -> data.innateAbilities),
 
                                     Codec.STRING.optionalFieldOf("tuc_thanh_gia_uuid", "")
-                                            .forGetter(data -> data.tucThanhGiaUuid)
+                                            .forGetter(data -> data.tucThanhGiaUuid),
+
+                                    EQUIPMENT_CODEC.optionalFieldOf("player_equipment", Map.of())
+                                            .forGetter(data -> data.playerEquipment)
 
                             ).apply(instance, FogDomainAbilityData::new)
                     )
@@ -248,6 +254,7 @@ public class FogDomainAbilityData extends SavedData {
     private final Map<String, Integer> soulCrystals = new HashMap<>();
     private final Map<String, Map<String, Integer>> skillLevels = new HashMap<>();
     private final Map<String, String> innateAbilities = new HashMap<>();
+    private final Map<String, Map<String, String>> playerEquipment = new HashMap<>();
 
     // UUID duy nhất của Túc Thanh Giả; chuỗi rỗng nghĩa là chưa thức tỉnh.
     private String tucThanhGiaUuid = "";
@@ -273,7 +280,8 @@ public class FogDomainAbilityData extends SavedData {
             Map<String, Integer> loadedSoulCrystals,
             Map<String, Map<String, Integer>> loadedSkillLevels,
             Map<String, String> loadedInnateAbilities,
-            String loadedTucThanhGiaUuid
+            String loadedTucThanhGiaUuid,
+            Map<String, Map<String, String>> loadedPlayerEquipment
     ) {
         copyLists(loadedAbilities, abilities);
         copyLists(loadedCreatureSkills, creatureSkills);
@@ -343,6 +351,14 @@ public class FogDomainAbilityData extends SavedData {
 
         tucThanhGiaUuid = loadedTucThanhGiaUuid == null
                 ? "" : loadedTucThanhGiaUuid;
+
+        if (loadedPlayerEquipment != null) {
+            loadedPlayerEquipment.forEach((id, slots) -> {
+                if (id != null && slots != null) {
+                    playerEquipment.put(id, new HashMap<>(slots));
+                }
+            });
+        }
 
         boolean migrated = false;
 
@@ -417,6 +433,22 @@ public class FogDomainAbilityData extends SavedData {
 
     private String key(UUID entityId) {
         return entityId.toString();
+    }
+
+    public String getEquippedItem(UUID playerId, String slot) {
+        return playerEquipment.getOrDefault(key(playerId), Map.of())
+                .getOrDefault(slot, "");
+    }
+
+    public boolean setEquippedItem(UUID playerId, String slot, String itemId) {
+        if (playerId == null || slot == null || itemId == null) return false;
+        if (!List.of("cloak", "ring").contains(slot)) return false;
+        Map<String, String> slots = playerEquipment.computeIfAbsent(
+                key(playerId), ignored -> new HashMap<>());
+        if (itemId.isBlank()) slots.remove(slot);
+        else slots.put(slot, itemId);
+        setDirty();
+        return true;
     }
 
     // ==================== KHỞI TẠO NHÂN VẬT ====================

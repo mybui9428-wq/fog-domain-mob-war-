@@ -142,6 +142,52 @@ public record FogCharacterPayload(String data)
             return;
         }
 
+        if (request.startsWith("equip|")) {
+            String[] fields = request.split("\\|", 2);
+            if (fields.length != 2) return;
+            String slot = fields[1];
+            net.minecraft.world.item.Item expected;
+            String itemId;
+            if (slot.equals("cloak")) {
+                expected = FogAccessoryItems.BLACK_NIGHT_CLOAK.get();
+                itemId = "examplemod:black_night_cloak";
+            } else if (slot.equals("ring")) {
+                expected = FogAccessoryItems.FORBIDDEN_RING.get();
+                itemId = "examplemod:forbidden_ring";
+            } else return;
+            if (!data.getEquippedItem(player.getUUID(), slot).isBlank()) {
+                message = "Ô trang bị đã có vật phẩm. Hãy tháo trước.";
+            } else {
+                int found = -1;
+                for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                    if (player.getInventory().getItem(i).is(expected)) { found = i; break; }
+                }
+                if (found < 0) message = "Bạn không có vật phẩm phù hợp trong túi.";
+                else {
+                    player.getInventory().getItem(found).shrink(1);
+                    data.setEquippedItem(player.getUUID(), slot, itemId);
+                    message = "Đã mặc trang bị.";
+                }
+            }
+            context.reply(createUpdate(data, player, message));
+            return;
+        } else if (request.startsWith("unequip|")) {
+            String[] fields = request.split("\\|", 2);
+            if (fields.length != 2) return;
+            String slot = fields[1];
+            String itemId = data.getEquippedItem(player.getUUID(), slot);
+            net.minecraft.world.item.ItemStack stack;
+            if (slot.equals("cloak") && itemId.equals("examplemod:black_night_cloak"))
+                stack = new net.minecraft.world.item.ItemStack(FogAccessoryItems.BLACK_NIGHT_CLOAK.get());
+            else if (slot.equals("ring") && itemId.equals("examplemod:forbidden_ring"))
+                stack = new net.minecraft.world.item.ItemStack(FogAccessoryItems.FORBIDDEN_RING.get());
+            else return;
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
+            data.setEquippedItem(player.getUUID(), slot, "");
+            context.reply(createUpdate(data, player, "Đã tháo trang bị."));
+            return;
+        }
+
         if (request.equals("combinemenu")) {
             PacketDistributor.sendToPlayer(player, new FogCharacterPayload("combine_menu|"
                     + data.getSkillLevel(player.getUUID(), "ket_hop")));
@@ -327,7 +373,8 @@ public record FogCharacterPayload(String data)
                 String.valueOf(data.canAwakenTucThanhGia(id, hasTucThanhGiaArtifact(player))),
                 FogDomainAbilityData.TUC_THANH_GIA_SKILLS.stream()
                         .map(skillId -> skillId + ":" + data.getSkillLevel(id, skillId))
-                        .collect(java.util.stream.Collectors.joining(","))
+                        .collect(java.util.stream.Collectors.joining(",")),
+                data.getEquippedItem(id, "cloak") + "," + data.getEquippedItem(id, "ring")
         );
 
         return new FogCharacterPayload(response);

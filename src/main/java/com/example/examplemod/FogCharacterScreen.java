@@ -42,6 +42,9 @@ public class FogCharacterScreen extends Screen {
 
     private boolean skillPage = false;
     private boolean tucSkillPage = false;
+    private boolean equipmentPage = false;
+    private static String cloakEquipped = "";
+    private static String ringEquipped = "";
     private static final Map<String, Integer> tucSkillLevels = new HashMap<>();
     private static final String[][] TUC_SKILLS = {
             {"thien_hoa", "Thiên Hỏa"}, {"chan_thuc_chi_nhan", "Chân Thực Chi Nhãn"},
@@ -107,7 +110,8 @@ public class FogCharacterScreen extends Screen {
             boolean newTucThanhGia,
             int newAttributeMaximum,
             boolean newCanAwakenTucThanhGia,
-            String newTucSkillLevels
+            String newTucSkillLevels,
+            String newEquipment
     ) {
         updateCommonData(
                 newLevel, newSpiritPoints, newFreePoints,
@@ -137,6 +141,9 @@ public class FogCharacterScreen extends Screen {
             }
         }
 
+        String[] equipmentParts = newEquipment == null ? new String[0] : newEquipment.split(",", -1);
+        cloakEquipped = equipmentParts.length > 0 ? equipmentParts[0] : "";
+        ringEquipped = equipmentParts.length > 1 ? equipmentParts[1] : "";
         refreshOpenScreen();
     }
 
@@ -195,7 +202,9 @@ public class FogCharacterScreen extends Screen {
     protected void init() {
         int centerX = this.width / 2;
 
-        if (tucSkillPage) {
+        if (equipmentPage) {
+            initEquipmentPage(centerX);
+        } else if (tucSkillPage) {
             initTucThanhGiaSkillPage(centerX);
         } else if (skillPage) {
             initSkillPage(centerX);
@@ -323,12 +332,10 @@ public class FogCharacterScreen extends Screen {
             );
 
             addRenderableWidget(
-                    Button.builder(
-                            Component.literal("Đóng"),
-                            button -> onClose()
-                    )
-                    .bounds(centerX + 5, startY + 316, 105, 20)
-                    .build()
+                    Button.builder(Component.literal("TRANG BỊ >>"), button -> {
+                        equipmentPage = true;
+                        refreshScreen();
+                    }).bounds(centerX + 5, startY + 316, 105, 20).build()
             );
         }
     }
@@ -387,9 +394,29 @@ public class FogCharacterScreen extends Screen {
                 refreshScreen();
             }).bounds(centerX + 5, startY + 304, 105, 20).build());
         } else {
-            addRenderableWidget(Button.builder(Component.literal("Đóng"), button -> onClose())
-                    .bounds(centerX + 5, startY + 304, 105, 20).build());
+            addRenderableWidget(Button.builder(Component.literal("TRANG BỊ >>"), button -> {
+                equipmentPage = true;
+                refreshScreen();
+            }).bounds(centerX + 5, startY + 304, 105, 20).build());
         }
+    }
+
+    private void initEquipmentPage(int centerX) {
+        int y = Math.max(8, (this.height - 190) / 2);
+        addLabel("TRANG BỊ NHÂN VẬT", centerX - 140, y, 280);
+        addLabel("Áo choàng Hắc Dạ: " + (cloakEquipped.isBlank() ? "Trống" : "Đang mặc"), centerX - 145, y + 35, 290);
+        addRenderableWidget(Button.builder(Component.literal(cloakEquipped.isBlank() ? "Mặc áo choàng" : "Tháo áo choàng"), b ->
+                ClientPacketDistributor.sendToServer(new FogCharacterPayload((cloakEquipped.isBlank() ? "equip|" : "unequip|") + "cloak")))
+                .bounds(centerX - 105, y + 56, 210, 20).build());
+        addLabel("Nhẫn Phong Cấm: " + (ringEquipped.isBlank() ? "Trống" : "Đang đeo"), centerX - 145, y + 91, 290);
+        addRenderableWidget(Button.builder(Component.literal(ringEquipped.isBlank() ? "Đeo nhẫn" : "Tháo nhẫn"), b ->
+                ClientPacketDistributor.sendToServer(new FogCharacterPayload((ringEquipped.isBlank() ? "equip|" : "unequip|") + "ring")))
+                .bounds(centerX - 105, y + 112, 210, 20).build());
+        addLabel(message, centerX - 155, y + 143, 310);
+        addRenderableWidget(Button.builder(Component.literal("<< QUAY LẠI"), b -> {
+            equipmentPage = false;
+            refreshScreen();
+        }).bounds(centerX - 105, y + 170, 210, 20).build());
     }
 
     private void initTucThanhGiaSkillPage(int centerX) {

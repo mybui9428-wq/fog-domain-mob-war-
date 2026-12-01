@@ -108,6 +108,8 @@ public class ExampleMod {
                                 output.accept(FogArmorItems.CHESTPLATE.get());
                                 output.accept(FogArmorItems.LEGGINGS.get());
                                 output.accept(FogArmorItems.BOOTS.get());
+                                output.accept(FogAccessoryItems.BLACK_NIGHT_CLOAK.get());
+                                output.accept(FogAccessoryItems.FORBIDDEN_RING.get());
                                 output.accept(FogWeaponItems.SWORD.get());
                                 output.accept(FogWeaponItems.LONG_SPEAR.get());
                                 output.accept(FogWeaponItems.SHIELD.get());
@@ -134,6 +136,7 @@ public class ExampleMod {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         FogArmorItems.register(modEventBus);
+        FogAccessoryItems.register(modEventBus);
         FogWeaponItems.register(modEventBus);
         CREATIVE_MODE_TABS.register(modEventBus);
         FogDomainEntities.register(modEventBus);

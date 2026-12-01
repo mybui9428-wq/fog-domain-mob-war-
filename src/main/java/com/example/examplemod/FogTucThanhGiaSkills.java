@@ -302,19 +302,22 @@ public final class FogTucThanhGiaSkills {
         double attack = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
         double armor = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
         double speed = target.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
-        Component creaturePanel = Component.literal(
-                "§l§b╔══════ CHÂN THỰC CHI NHÃN ══════╗\n"
-                + "§b║ ♥ Sinh mệnh: " + (int) target.getHealth() + " / " + (int) target.getMaxHealth() + "\n"
-                + "§d║ ✧ Linh Tính: " + (int) spiritValue + "\n"
-                + "§e║ ★ Cấp tiến hóa: " + evolutionLevel + "\n"
-                + "§6║ ⚔ Sát thương: " + String.format(java.util.Locale.ROOT, "%.1f", attack) + "\n"
-                + "§7║ ▣ Phòng ngự: " + String.format(java.util.Locale.ROOT, "%.1f", armor) + "\n"
-                + "§a║ ➤ Tốc độ: " + String.format(java.util.Locale.ROOT, "%.2f", speed) + "\n"
-                + "§f║ EXP: " + (int) evolutionXp + " / " + (evolutionLevel * 100) + "\n"
-                + "§8║ Loài: " + kind + "\n"
-                + "§l§b╚══════════════════════════════╝");
-        target.setCustomName(creaturePanel);
-        target.setCustomNameVisible(true);
+        String displayName = target.getName().getString();
+        List<String> skills = target instanceof ServerPlayer playerTarget
+                ? targetData.getInnateAbilities(playerTarget.getUUID())
+                : targetData.getCreatureSkills(target.getUUID());
+        String skillText = skills.isEmpty() ? "Chưa ghi nhận" : String.join(", ", skills);
+        String panel = "truth_eye|" + displayName + "\n"
+                + "Sinh mệnh: " + (int) target.getHealth() + " / " + (int) target.getMaxHealth() + "\n"
+                + "Linh Tính: " + (int) spiritValue + "\n"
+                + "Cấp tiến hóa: " + evolutionLevel + "\n"
+                + "Sát thương: " + String.format(java.util.Locale.ROOT, "%.1f", attack) + "\n"
+                + "Phòng ngự: " + String.format(java.util.Locale.ROOT, "%.1f", armor) + "\n"
+                + "Tốc độ: " + String.format(java.util.Locale.ROOT, "%.2f", speed) + "\n"
+                + "EXP: " + (int) evolutionXp + " / " + (evolutionLevel * 100) + "\n"
+                + "Loài: " + kind + "\n"
+                + "Kỹ năng: " + skillText;
+        PacketDistributor.sendToPlayer(viewer, new FogCharacterPayload(panel));
     }
 
     private static void restoreTruthDisplay(UUID entityId) {

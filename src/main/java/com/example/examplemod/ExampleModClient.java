@@ -29,6 +29,8 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 public class ExampleModClient {
 
     private static String hudData = "";
+    private static String truthEyeHudData = "";
+    private static long truthEyeHudExpiresAt = 0L;
 
     // Lớp thanh máu mặc định của Minecraft.
     private static final Identifier VANILLA_HEALTH_LAYER =
@@ -107,6 +109,18 @@ public class ExampleModClient {
         event.register(
                 FogCharacterPayload.TYPE,
                 (payload, context) -> {
+
+                    if (payload.data().startsWith("truth_eye|")) {
+                        String value = payload.data().substring("truth_eye|".length());
+                        if (value.equals("clear")) {
+                            truthEyeHudData = "";
+                            truthEyeHudExpiresAt = 0L;
+                        } else {
+                            truthEyeHudData = value;
+                            truthEyeHudExpiresAt = System.currentTimeMillis() + 10_000L;
+                        }
+                        return;
+                    }
 
                     if (payload.data().startsWith("combine_menu|")) {
                         Minecraft.getInstance().execute(() -> Minecraft.getInstance().gui.setScreen(new FogTucCombineScreen()));
@@ -281,6 +295,39 @@ public class ExampleModClient {
                 textRenderer.defaultParameters(),
                 Component.literal(healthText)
         );
+    }
+
+    // Bảng Chân Thực Chi Nhãn được vẽ trên HUD, không gắn vào tên sinh vật.
+    @SubscribeEvent
+    public static void renderTruthEyeHud(RenderGuiEvent.Post event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.level == null) return;
+        if (truthEyeHudData == null || truthEyeHudData.isBlank()) return;
+        if (System.currentTimeMillis() >= truthEyeHudExpiresAt) {
+            truthEyeHudData = "";
+            truthEyeHudExpiresAt = 0L;
+            return;
+        }
+
+        GuiGraphicsExtractor graphics = event.getGuiGraphics();
+        String[] lines = truthEyeHudData.split("\\n");
+        int width = 218;
+        int lineHeight = 12;
+        int height = 16 + lines.length * lineHeight;
+        int x = minecraft.getWindow().getGuiScaledWidth() - width - 10;
+        int y = 12;
+
+        graphics.fill(x, y, x + width, y + height, 0xE6101722);
+        graphics.fill(x, y, x + width, y + 3, 0xFFFFD45C);
+        var textRenderer = graphics.textRenderer(
+                GuiGraphicsExtractor.HoveredTextEffects.NONE);
+        textRenderer.accept(TextAlignment.LEFT, x + 8, y + 7,
+                textRenderer.defaultParameters(),
+                Component.literal("CHÂN THỰC CHI NHÃN"));
+        for (int i = 0; i < lines.length; i++) {
+            textRenderer.accept(TextAlignment.LEFT, x + 8, y + 21 + i * lineHeight,
+                    textRenderer.defaultParameters(), Component.literal(lines[i]));
+        }
     }
 
     // Vẽ bảng trạng thái trên màn hình.

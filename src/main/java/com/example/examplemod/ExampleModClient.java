@@ -197,6 +197,8 @@ public class ExampleModClient {
                         String equippedRing = parts.length > 25 ? parts[25] : "";
 
                         Minecraft.getInstance().execute(() -> {
+                            FogBlackNightCloakLayer.equipped =
+                                    "examplemod:black_night_cloak".equals(equippedCloak);
                             FogCharacterScreen.updateData(
                                     level,
                                     spiritPoints,

@@ -3,6 +3,8 @@ package com.example.examplemod;
 
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -14,6 +16,20 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
         value = Dist.CLIENT
 )
 public class FogDomainClientEvents {
+
+
+    @SubscribeEvent
+    public static void addPlayerLayers(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            AvatarRenderer<AbstractClientPlayer> renderer =
+                    event.getPlayerRenderer(skin);
+            if (renderer != null) {
+                renderer.addLayer(new FogBlackNightCloakLayer(
+                        renderer, event.getEntityModels()
+                ));
+            }
+        }
+    }
 
     @SubscribeEvent
     public static void registerRenderers(

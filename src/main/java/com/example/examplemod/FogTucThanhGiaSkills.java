@@ -38,16 +38,18 @@ public final class FogTucThanhGiaSkills {
             List.of("long_nhot", "song_am", "anh_bo", "tam_linh_ho_the"),
             List.of("thien_hoa", "chan_thuc_chi_nhan"),
             List.of("vo_vat_bat_tram", "bat_huu_chien", "nguoc_toa_tu_long", "huyen_tinh_chu_the", "sinh_tu_luan_chuyen"),
+            List.of("black_night_cloak"),
             List.of("cuop_doat"),
             List.of("ket_hop")
     );
-    private static final String[] GROUP_NAMES = {"Kỹ năng thường", "Động Sát Chi Nhãn", "Kỹ năng độc quyền", "Cướp Đoạt", "Kết Hợp"};
+    private static final String[] GROUP_NAMES = {"Kỹ năng thường", "Động Sát Chi Nhãn", "Kỹ năng độc quyền", "Kỹ năng giáp", "Cướp Đoạt", "Kết Hợp"};
     private static final Map<UUID, Integer> groupIndex = new HashMap<>();
     private static final Map<UUID, Integer> skillIndex = new HashMap<>();
     private static final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
     private static final Map<UUID, Long> bloodSurgeUntil = new HashMap<>();
     private static final Map<UUID, Double> bloodSurgeBonus = new HashMap<>();
     private static final Set<UUID> frenzyEnabled = new HashSet<>();
+    private static final Set<UUID> activeCloakDomains = new HashSet<>();
     private static final Map<UUID, Integer> slashCharges = new HashMap<>();
     private static final Map<UUID, Integer> deathSealTicks = new HashMap<>();
     private static final Map<UUID, DeathMark> deathMarks = new HashMap<>();
@@ -101,8 +103,19 @@ public final class FogTucThanhGiaSkills {
         if (!owner(p)) return FogDomainSkills.getSelectedSkillName();
         int g = groupIndex.getOrDefault(p.getUUID(), 0);
         String skill = selected(p);
-        return skill.isEmpty() ? GROUP_NAMES[g] : GROUP_NAMES[g] + " → " + skill;
+        return skill.isEmpty() ? GROUP_NAMES[g] : GROUP_NAMES[g] + " → " + skillDisplayName(skill);
     }
+    private static String skillDisplayName(String skill) {
+        return switch (skill) {
+            case "black_night_cloak" -> "Áo choàng Hắc Dạ";
+            case "thien_hoa" -> "Thiên Hỏa";
+            case "chan_thuc_chi_nhan" -> "Chân Thực Chi Nhãn";
+            case "cuop_doat" -> "Cướp Đoạt";
+            case "ket_hop" -> "Kết Hợp";
+            default -> skill;
+        };
+    }
+
     public static boolean cycle(ServerPlayer p) {
         if (!owner(p)) return false;
         UUID id = p.getUUID();
@@ -154,6 +167,24 @@ public final class FogTucThanhGiaSkills {
             return 0;
         }
         switch (id) {
+            case "black_night_cloak" -> {
+                String equipped = d.getEquippedItem(p.getUUID(), "cloak");
+                String expected = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(FogAccessoryItems.BLACK_NIGHT_CLOAK.get()).toString();
+                if (!expected.equals(equipped)) {
+                    p.sendSystemMessage(Component.literal("§cBạn phải trang bị Áo choàng Hắc Dạ mới sử dụng được kỹ năng này."));
+                    return 0;
+                }
+                if (activeCloakDomains.remove(p.getUUID())) {
+                    p.sendSystemMessage(Component.literal("§7Lĩnh Vực Hắc Ám đã tắt."));
+                } else if (d.getSpiritPoints(p.getUUID()) < 1) {
+                    return needSpirit(p, 1);
+                } else {
+                    activeCloakDomains.add(p.getUUID());
+                    p.sendSystemMessage(Component.literal("§5Áo choàng Hắc Dạ mở ra Lĩnh Vực Hắc Ám bán kính 30 khối. Tiêu hao 1 Linh Tính mỗi giây."));
+                }
+                return 1;
+            }
             case "long_nhot", "song_am", "anh_bo", "tam_linh_ho_the" ->
                     { return FogDomainSkills.castLegacy(p, id); }
             case "thien_hoa" -> {
@@ -529,6 +560,7 @@ public final class FogTucThanhGiaSkills {
         for(ServerPlayer p:event.getServer().getPlayerList().getPlayers()) {
             if(!owner(p)) continue;
             FogDomainAbilityData d=data(p);
+            tickBlackNightCloak(p, d, now);
             Iterator<Map.Entry<UUID, BurningMark>> burnIterator = unquenchableBurns.entrySet().iterator();
             while (burnIterator.hasNext()) {
                 BurningMark mark = burnIterator.next().getValue();
@@ -633,6 +665,68 @@ public final class FogTucThanhGiaSkills {
             applyModifier(p, Attributes.MOVEMENT_SPEED, Identifier.fromNamespaceAndPath(ExampleMod.MODID,"tuc_frenzy_speed"), frenzyBonus);
             applyModifier(p, Attributes.ARMOR, Identifier.fromNamespaceAndPath(ExampleMod.MODID,"tuc_frenzy_armor"), frenzyBonus);
             applyModifier(p, Attributes.MAX_HEALTH, Identifier.fromNamespaceAndPath(ExampleMod.MODID,"tuc_frenzy_health"), frenzyBonus);
+        }
+    }
+
+    private static void tickBlackNightCloak(ServerPlayer wearer, FogDomainAbilityData data, long now) {
+        UUID wearerId = wearer.getUUID();
+        if (!activeCloakDomains.contains(wearerId)) return;
+
+        String equipped = data.getEquippedItem(wearerId, "cloak");
+        String expected = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                .getKey(FogAccessoryItems.BLACK_NIGHT_CLOAK.get()).toString();
+        if (!wearer.isAlive() || !expected.equals(equipped)) {
+            activeCloakDomains.remove(wearerId);
+            wearer.sendSystemMessage(Component.literal("§7Lĩnh Vực Hắc Ám đã tự tắt vì Áo choàng Hắc Dạ không còn được trang bị."));
+            return;
+        }
+
+        if (now % 20L == 0L && !data.consumeSpiritPoints(wearerId, 1)) {
+            activeCloakDomains.remove(wearerId);
+            wearer.sendSystemMessage(Component.literal("§cLinh Tính không đủ. Lĩnh Vực Hắc Ám đã tắt."));
+            return;
+        }
+
+        if (!(wearer.level() instanceof ServerLevel level)) return;
+        final double radius = 30.0D;
+        final double wearerSpirit = Math.max(0.0D, data.getAttribute(wearerId, "spirit"));
+        AABB bounds = wearer.getBoundingBox().inflate(radius, 8.0D, radius);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, bounds,
+                entity -> entity != wearer && entity.isAlive() && !entity.isRemoved());
+
+        if (now % 10L == 0L) {
+            level.sendParticles(ParticleTypes.PORTAL, wearer.getX(), wearer.getY() + 1.0D, wearer.getZ(),
+                    16, 1.2D, 0.8D, 1.2D, 0.08D);
+            level.sendParticles(ParticleTypes.SQUID_INK, wearer.getX(), wearer.getY() + 0.8D, wearer.getZ(),
+                    10, 0.9D, 0.6D, 0.9D, 0.01D);
+        }
+
+        for (LivingEntity target : targets) {
+            double dx = target.getX() - wearer.getX();
+            double dz = target.getZ() - wearer.getZ();
+            if (dx * dx + dz * dz > radius * radius) continue;
+
+            double targetSpirit;
+            if (target instanceof ServerPlayer targetPlayer) {
+                FogDomainAbilityData targetData = FogDomainAbilityData.get(level.getServer());
+                targetSpirit = Math.max(0.0D, targetData.getAttribute(targetPlayer.getUUID(), "spirit"));
+            } else {
+                targetSpirit = creatureSpirit(data, target);
+            }
+            if (targetSpirit > wearerSpirit * 0.50D) continue;
+
+            // Hắc ám áp chế mạnh thể lực và nhanh nhẹn của mục tiêu đủ điều kiện.
+            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 3, false, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 25, 2, false, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 25, 0, false, false, true));
+            if (now % 10L == 0L) {
+                level.sendParticles(ParticleTypes.SQUID_INK,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.55D, target.getZ(),
+                        7, 0.3D, 0.4D, 0.3D, 0.01D);
+                level.sendParticles(ParticleTypes.PORTAL,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.55D, target.getZ(),
+                        5, 0.25D, 0.35D, 0.25D, 0.04D);
+            }
         }
     }
 

@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
-/** Selection screen for stealing exactly one or two abilities. */
+/** Selection screen for stealing multiple abilities from one creature. */
 public final class FogTucStealScreen extends Screen {
     private final UUID targetId;
     private final List<String> candidates;
@@ -26,7 +26,7 @@ public final class FogTucStealScreen extends Screen {
     @Override
     protected void init() {
         int center = width / 2;
-        addRenderableWidget(Button.builder(Component.literal("CHỌN 1 HOẶC 2 NĂNG LỰC"), b -> {})
+        addRenderableWidget(Button.builder(Component.literal("CHỌN CÁC NĂNG LỰC MUỐN CƯỚP ĐOẠT"), b -> {})
                 .bounds(center - 130, 18, 260, 20).build());
         int visible = Math.min(candidates.size(), 20);
         for (int i = 0; i < visible; i++) {
@@ -37,12 +37,12 @@ public final class FogTucStealScreen extends Screen {
             int row = i % 10;
             addRenderableWidget(Button.builder(Component.literal(label), b -> {
                 if (selected.contains(id)) selected.remove(id);
-                else if (selected.size() < 2) selected.add(id);
+                else if (selected.size() < 20) selected.add(id);
                 rebuild();
             }).bounds(center - 145 + col * 150, 48 + row * 23, 145, 20).build());
         }
-        addRenderableWidget(Button.builder(Component.literal("XÁC NHẬN (" + selected.size() + "/2)"), b -> {
-            if (selected.isEmpty() || selected.size() > 2) return;
+        addRenderableWidget(Button.builder(Component.literal("XÁC NHẬN (" + selected.size() + "/20)"), b -> {
+            if (selected.isEmpty() || selected.size() > 20) return;
             String request = "stealpick|" + targetId + "|" + String.join(",", selected);
             ClientPacketDistributor.sendToServer(new FogCharacterPayload(request));
             Minecraft.getInstance().gui.setScreen(null);

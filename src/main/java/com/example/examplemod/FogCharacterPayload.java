@@ -189,6 +189,7 @@ public record FogCharacterPayload(String data)
             try {
                 java.util.UUID targetId = java.util.UUID.fromString(fields[1]);
                 java.util.List<String> chosen = fields[2].isBlank() ? java.util.List.of() : java.util.Arrays.asList(fields[2].split(","));
+                if (chosen.size() > 20) return;
                 FogTucThanhGiaSkills.completeSteal(player, targetId, chosen);
             } catch (IllegalArgumentException ignored) {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal("§cDữ liệu lựa chọn Cướp Đoạt không hợp lệ."));

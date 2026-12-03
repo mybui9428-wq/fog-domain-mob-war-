@@ -355,15 +355,15 @@ public final class FogTucThanhGiaSkills {
                     String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
                     candidates = new ArrayList<>(FogDomainCreatureSkills.getSkills(type));
                 }
-                List<String> alreadyOwned = d.getCreatureSkills(p.getUUID());
-                candidates.removeIf(skill -> alreadyOwned.contains(skill));
+                // Cho phép xem lại kỹ năng đã biết để ghi nhận thêm nguồn từ
+                // những loài sinh vật khác; không tạo bản sao kỹ năng trong kho.
                 candidates = new ArrayList<>(new LinkedHashSet<>(candidates));
                 if (candidates.isEmpty()) { p.sendSystemMessage(Component.literal("§cKhông còn kỹ năng mới nào để Cướp Đoạt từ mục tiêu này.")); return 0; }
                 stealCandidates.put(p.getUUID(), List.copyOf(candidates));
                 stealTargets.put(p.getUUID(), target.getUUID());
                 String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
                 PacketDistributor.sendToPlayer(p, new FogCharacterPayload("stealmenu|" + target.getUUID() + "|" + String.join(",", candidates)));
-                p.sendSystemMessage(Component.literal("§dChọn chính xác 1 hoặc 2 năng lực trong giao diện Cướp Đoạt."));
+                p.sendSystemMessage(Component.literal("§dChọn các năng lực muốn thu nhận. Có thể tiếp tục Cướp Đoạt từ nhiều sinh vật khác nhau."));
                 return 1;
             }
             case "ket_hop" -> {
@@ -562,7 +562,7 @@ public final class FogTucThanhGiaSkills {
     }
 
     public static boolean completeSteal(ServerPlayer p, UUID targetId, List<String> selected) {
-        if (!owner(p) || targetId == null || selected == null || selected.isEmpty() || selected.size() > 2) return false;
+        if (!owner(p) || targetId == null || selected == null || selected.isEmpty() || selected.size() > 20) return false;
         if (!targetId.equals(stealTargets.get(p.getUUID()))) return false;
         List<String> candidates = stealCandidates.getOrDefault(p.getUUID(), List.of());
         if (selected.stream().anyMatch(id -> !candidates.contains(id))) return false;
@@ -571,11 +571,16 @@ public final class FogTucThanhGiaSkills {
         if (!(target instanceof LivingEntity livingTarget) || !livingTarget.isAlive()) return false;
         source = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).toString();
         int count = 0;
-        for (String skill : new LinkedHashSet<>(selected)) if (data(p).addStolenCreatureSkill(p.getUUID(), skill, source)) count++;
+        int recorded = 0;
+        for (String skill : new LinkedHashSet<>(selected)) {
+            if (data(p).addStolenCreatureSkill(p.getUUID(), skill, source)) count++;
+            recorded++;
+        }
         stealCandidates.remove(p.getUUID());
         stealTargets.remove(p.getUUID());
-        p.sendSystemMessage(Component.literal("§dCướp Đoạt thành công: nhận " + count + " năng lực."));
-        return count > 0;
+        p.sendSystemMessage(Component.literal("§dCướp Đoạt: học mới " + count
+                + " kỹ năng; đã ghi nhận " + recorded + " nguồn năng lực từ " + source + "."));
+        return recorded > 0;
     }
 
     @SubscribeEvent public static void commands(RegisterCommandsEvent e) {

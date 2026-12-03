@@ -1534,15 +1534,18 @@ public double getTotalPower(UUID entityId) {
         if (playerId == null || skillId == null || skillId.isBlank()) return false;
         String playerKey = key(playerId);
         List<String> owned = creatureSkills.computeIfAbsent(playerKey, ignored -> new ArrayList<>());
-        if (owned.contains(skillId)) return false;
-        owned.add(skillId);
+        boolean newlyLearned = !owned.contains(skillId);
+        if (newlyLearned) owned.add(skillId);
+
+        // Ghi nhận mọi loài đã cung cấp kỹ năng, kể cả khi người chơi đã sở hữu
+        // kỹ năng cùng ID từ một sinh vật khác.
         if (sourceEntityId != null && !sourceEntityId.isBlank()) {
             Map<String, List<String>> sources = creatureSkillSources.computeIfAbsent(playerKey, ignored -> new HashMap<>());
             List<String> from = sources.computeIfAbsent(skillId, ignored -> new ArrayList<>());
             if (!from.contains(sourceEntityId)) from.add(sourceEntityId);
         }
         setDirty();
-        return true;
+        return newlyLearned;
     }
 
     public int getCreatureSkillCount(UUID playerId) {

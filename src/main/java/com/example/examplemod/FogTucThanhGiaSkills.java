@@ -15,6 +15,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -38,7 +40,7 @@ public final class FogTucThanhGiaSkills {
             List.of("long_nhot", "song_am", "anh_bo", "tam_linh_ho_the"),
             List.of("thien_hoa", "chan_thuc_chi_nhan"),
             List.of("vo_vat_bat_tram", "bat_huu_chien", "nguoc_toa_tu_long", "huyen_tinh_chu_the", "sinh_tu_luan_chuyen"),
-            List.of("black_night_cloak"),
+            List.of("black_night_cloak", "forbidden_ring"),
             List.of("cuop_doat"),
             List.of("ket_hop")
     );
@@ -50,6 +52,7 @@ public final class FogTucThanhGiaSkills {
     private static final Map<UUID, Double> bloodSurgeBonus = new HashMap<>();
     private static final Set<UUID> frenzyEnabled = new HashSet<>();
     private static final Set<UUID> activeCloakDomains = new HashSet<>();
+    private static final Map<UUID, SealedTarget> sealedTargets = new HashMap<>();
     private static final Map<UUID, Integer> slashCharges = new HashMap<>();
     private static final Map<UUID, Integer> deathSealTicks = new HashMap<>();
     private static final Map<UUID, DeathMark> deathMarks = new HashMap<>();
@@ -79,6 +82,7 @@ public final class FogTucThanhGiaSkills {
     private record BurningMark(LivingEntity entity, long expiresAt) {}
     private record TruthDisplayMark(Entity entity, long expiresAt, Component oldName, boolean oldVisible) {}
     private record SpiritBurnMark(LivingEntity entity, UUID owner, long expiresAt, int level) {}
+    private record SealedTarget(Entity entity, long expiresAt, boolean previousNoGravity, boolean previousNoAi) {}
 
     private FogTucThanhGiaSkills() {}
 
@@ -108,6 +112,7 @@ public final class FogTucThanhGiaSkills {
     private static String skillDisplayName(String skill) {
         return switch (skill) {
             case "black_night_cloak" -> "Áo choàng Hắc Dạ";
+            case "forbidden_ring" -> "Nhẫn Phong Cấm";
             case "thien_hoa" -> "Thiên Hỏa";
             case "chan_thuc_chi_nhan" -> "Chân Thực Chi Nhãn";
             case "cuop_doat" -> "Cướp Đoạt";
@@ -183,6 +188,57 @@ public final class FogTucThanhGiaSkills {
                     activeCloakDomains.add(p.getUUID());
                     p.sendSystemMessage(Component.literal("§5Áo choàng Hắc Dạ mở ra Lĩnh Vực Hắc Ám bán kính 30 khối. Tiêu hao 1 Linh Tính mỗi giây."));
                 }
+                return 1;
+            }
+            case "forbidden_ring" -> {
+                String equipped = d.getEquippedItem(p.getUUID(), "ring");
+                String expected = net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .getKey(FogAccessoryItems.FORBIDDEN_RING.get()).toString();
+                if (!expected.equals(equipped)) {
+                    p.sendSystemMessage(Component.literal("§cBạn phải trang bị Nhẫn Phong Cấm mới sử dụng được năng lực này."));
+                    return 0;
+                }
+                ServerLevel level = (ServerLevel) p.level();
+                Entity aimed = lookSealTarget(p, 30.0D);
+                List<Entity> targets = new ArrayList<>();
+                boolean singleTarget = aimed != null;
+                if (singleTarget) {
+                    targets.add(aimed);
+                } else {
+                    AABB area = p.getBoundingBox().inflate(15.0D, 8.0D, 15.0D);
+                    targets.addAll(level.getEntitiesOfClass(LivingEntity.class, area,
+                            entity -> entity != p && entity.isAlive() && !entity.isRemoved()));
+                    targets.addAll(level.getEntitiesOfClass(ItemEntity.class, area,
+                            entity -> entity.isAlive() && !entity.isRemoved()));
+                }
+                targets.removeIf(target -> target == p || target.isRemoved() || !target.isAlive()
+                        || sealedTargets.containsKey(target.getUUID()));
+                if (targets.isEmpty()) {
+                    p.sendSystemMessage(Component.literal("§cKhông tìm thấy mục tiêu hợp lệ trong tầm 30 khối hoặc phạm vi 15 khối."));
+                    return 0;
+                }
+                if (!d.consumeSpiritPoints(p.getUUID(), 20)) return needSpirit(p, 20);
+                long expiresAt = now + 200L;
+                for (Entity target : targets) {
+                    boolean wasNoGravity = target.isNoGravity();
+                    boolean wasNoAi = target instanceof Mob mob && mob.isNoAi();
+                    if (target instanceof Mob mob) mob.setNoAi(true);
+                    if (target instanceof ItemEntity item) {
+                        item.setNoGravity(true);
+                        item.setPickUpDelay(32767);
+                    }
+                    sealedTargets.put(target.getUUID(), new SealedTarget(target, expiresAt, wasNoGravity, wasNoAi));
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(),
+                            18, 0.35D, 0.45D, 0.35D, 0.015D);
+                    level.sendParticles(ParticleTypes.PORTAL,
+                            target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(),
+                            12, 0.3D, 0.4D, 0.3D, 0.04D);
+                }
+                setCooldown(p, id, now + 600L);
+                p.sendSystemMessage(Component.literal(singleTarget
+                        ? "§5Nhẫn Phong Cấm đã phong ấn 1 mục tiêu trong 10 giây. Tiêu hao 20 Linh Tính; hồi chiêu 30 giây."
+                        : "§5Nhẫn Phong Cấm đã phong ấn " + targets.size() + " mục tiêu trong bán kính 15 khối trong 10 giây. Tiêu hao 20 Linh Tính; hồi chiêu 30 giây."));
                 return 1;
             }
             case "long_nhot", "song_am", "anh_bo", "tam_linh_ho_the" ->
@@ -316,6 +372,26 @@ public final class FogTucThanhGiaSkills {
             }
             default -> { return 0; }
         }
+    }
+
+    private static Entity lookSealTarget(ServerPlayer player, double range) {
+        Vec3 start = player.getEyePosition();
+        Vec3 end = start.add(player.getLookAngle().scale(range));
+        AABB search = player.getBoundingBox().expandTowards(player.getLookAngle().scale(range)).inflate(1.0D);
+        Entity nearest = null;
+        double nearestDistance = range * range;
+        for (Entity candidate : player.level().getEntities(player, search,
+                entity -> entity.isAlive() && !entity.isRemoved()
+                        && (entity instanceof LivingEntity || entity instanceof ItemEntity))) {
+            var hit = candidate.getBoundingBox().inflate(0.35D).clip(start, end);
+            if (hit.isEmpty()) continue;
+            double distance = start.distanceToSqr(hit.get());
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
+        return nearest;
     }
 
     private static void showTruth(ServerPlayer viewer, LivingEntity target, long expiresAt) {
@@ -533,6 +609,40 @@ public final class FogTucThanhGiaSkills {
             if (now >= mark.expiresAt() || mark.entity().isRemoved() || !mark.entity().isAlive()) {
                 if (!mark.entity().isRemoved()) { mark.entity().setCustomName(mark.oldName()); mark.entity().setCustomNameVisible(mark.oldVisible()); }
                 truthIterator.remove();
+            }
+        }
+        Iterator<Map.Entry<UUID, SealedTarget>> sealedIterator = sealedTargets.entrySet().iterator();
+        while (sealedIterator.hasNext()) {
+            SealedTarget seal = sealedIterator.next().getValue();
+            Entity target = seal.entity();
+            if (target.isRemoved() || now >= seal.expiresAt()) {
+                if (!target.isRemoved()) {
+                    if (target instanceof Mob mob) mob.setNoAi(seal.previousNoAi());
+                    if (target instanceof ItemEntity item) {
+                        item.setNoGravity(seal.previousNoGravity());
+                        item.setPickUpDelay(0);
+                    }
+                }
+                sealedIterator.remove();
+                continue;
+            }
+            target.setDeltaMovement(Vec3.ZERO);
+            target.hurtMarked = true;
+            if (target instanceof LivingEntity living && !(living instanceof Mob)) {
+                living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 2, 10, false, false, true));
+                living.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 2, 4, false, false, true));
+            }
+            if (target instanceof ItemEntity item) {
+                item.setNoGravity(true);
+                item.setPickUpDelay(32767);
+            }
+            if (now % 5L == 0L && target.level() instanceof ServerLevel sealLevel) {
+                sealLevel.sendParticles(ParticleTypes.END_ROD,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(),
+                        4, 0.18D, 0.25D, 0.18D, 0.005D);
+                sealLevel.sendParticles(ParticleTypes.PORTAL,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5D, target.getZ(),
+                        3, 0.15D, 0.2D, 0.15D, 0.02D);
             }
         }
         Iterator<Map.Entry<UUID, SpiritBurnMark>> spiritIterator = spiritBurns.entrySet().iterator();
